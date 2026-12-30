@@ -6,7 +6,7 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: #f3e5cc;
+  background: radial-gradient(circle at top, #f6e7c8 0%, #e7cfa1 60%, #d8b982 100%);
   color: #2c1a0b;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   display: flex;
@@ -33,12 +33,14 @@ body {
 h1 {
   margin: 0;
   font-size: 17px;
+  color: #4a230b;
 }
 
 .status {
   font-size: 12px;
   font-weight: 600;
-  background: #e4cfa9;
+  background: #efe0bf;
+  border: 1px solid #9d6f38;
   padding: 5px 10px;
   border-radius: 999px;
   text-align: right;
@@ -46,17 +48,18 @@ h1 {
 
 .board-wrap {
   width: 100%;
-  background: #e5b874;
-  border: 3px solid #5c3415;
-  border-radius: 10px;
-  padding: 4px;
-  box-shadow: 0 6px 16px rgba(44, 26, 11, 0.2);
+  background: #5a3114;
+  border: 3px solid #3a1d09;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 8px 20px rgba(44, 26, 11, 0.32), inset 0 0 0 1px #c89b54;
 }
 
 canvas {
   width: 100%;
   height: auto;
   display: block;
+  border-radius: 6px;
   touch-action: manipulation;
 }
 
@@ -78,7 +81,8 @@ canvas {
   justify-content: space-between;
   gap: 4px;
   font-size: 13px;
-  background: #ead7b7;
+  background: #efe0bf;
+  border: 1px solid #b5894f;
   padding: 6px 8px;
   border-radius: 8px;
 }
@@ -87,7 +91,7 @@ select, button {
   font: inherit;
   border-radius: 8px;
   border: 1px solid #7d4c22;
-  background: #fff7ea;
+  background: #fff8eb;
   color: #2c1a0b;
   padding: 6px;
 }
@@ -100,12 +104,12 @@ button {
 
 button.primary {
   background: #8b1e1e;
-  border-color: #8b1e1e;
+  border-color: #631212;
   color: #fff;
 }
 
 button.active {
   background: #2f6f44;
-  border-color: #2f6f44;
+  border-color: #214f30;
   color: #fff;
 }

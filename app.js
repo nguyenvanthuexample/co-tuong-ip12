@@ -45,33 +45,65 @@ let selected = -1;
 let validMoves = [];
 let lastMove = null;
 let gameOver = false;
+let outcome = null;
 let moveCount = 0;
 
 let audioCtx = null;
 let musicTimer = null;
 let musicOn = false;
 let noteStep = 0;
-const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 440.0, 392.0, 329.63, 293.66, 220.0, 261.63];
+
+// Giai điệu ngũ cung trầm kiểu cổ cầm / tạng cờ quý tộc
+const NOBLE_MELODY = [
+  [293.66, 146.83], [0, 0], [329.63, 0], [392.0, 196.0],
+  [440.0, 220.0], [0, 0], [392.0, 0], [329.63, 0],
+  [293.66, 146.83], [261.63, 0], [220.0, 110.0], [0, 0],
+  [261.63, 0], [293.66, 146.83], [0, 0], [0, 0]
+];
 
 function ensureAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === "suspended") audioCtx.resume();
 }
 
-function playTone(freq, dur, gainVal, type = "triangle") {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime;
+function pluck(freq, dur, gainVal, delay = 0, type = "triangle") {
+  if (!audioCtx || !freq) return;
+  const now = audioCtx.currentTime + delay;
   const osc = audioCtx.createOscillator();
+  const filter = audioCtx.createBiquadFilter();
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1400, now);
+  filter.frequency.exponentialRampToValueAtTime(380, now + dur);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+  gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-  osc.connect(gain);
+  osc.connect(filter);
+  filter.connect(gain);
   gain.connect(audioCtx.destination);
   osc.start(now);
-  osc.stop(now + dur + 0.02);
+  osc.stop(now + dur + 0.03);
+}
+
+function playWinFanfare() {
+  ensureAudio();
+  const notes = [293.66, 392.0, 440.0, 587.33, 659.25, 783.99];
+  notes.forEach((f, i) => pluck(f, 0.45, 0.085, i * 0.11, "triangle"));
+  pluck(587.33, 1.1, 0.06, 0.68, "sine");
+}
+
+function playLoseMelody() {
+  ensureAudio();
+  const notes = [392.0, 329.63, 293.66, 261.63, 220.0];
+  notes.forEach((f, i) => pluck(f, 0.65, 0.075, i * 0.24, "sine"));
+}
+
+function playDrawChord() {
+  ensureAudio();
+  pluck(293.66, 0.85, 0.06, 0, "sine");
+  pluck(440.0, 0.85, 0.055, 0.12, "sine");
 }
 
 function toggleMusic() {
@@ -81,11 +113,11 @@ function toggleMusic() {
   musicBtn.classList.toggle("active", musicOn);
   if (musicOn) {
     musicTimer = setInterval(() => {
-      const f = SCALE[noteStep % SCALE.length];
+      const [lead, bass] = NOBLE_MELODY[noteStep % NOBLE_MELODY.length];
       noteStep++;
-      playTone(f, 0.72, 0.045, "sine");
-      if (noteStep % 4 === 1) playTone(f / 2, 1.1, 0.028, "triangle");
-    }, 620);
+      if (lead) pluck(lead, 1.25, 0.05, 0, "triangle");
+      if (bass) pluck(bass, 1.8, 0.038, 0.02, "sine");
+    }, 560);
   } else {
     clearInterval(musicTimer);
     musicTimer = null;
@@ -103,10 +135,67 @@ function pos(idx) {
   return [PAD + c * CELL, PAD + r * CELL];
 }
 
+function drawCornerFret(x, y, sx, sy) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sx, sy);
+  ctx.strokeStyle = "rgba(92, 47, 16, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(22, 0);
+  ctx.lineTo(22, 10);
+  ctx.lineTo(10, 10);
+  ctx.lineTo(10, 18);
+  ctx.lineTo(0, 18);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawImperialBackground() {
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#ebd09c");
+  grad.addColorStop(0.5, "#dfba77");
+  grad.addColorStop(1, "#cfa15a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Vân gỗ cổ nhẹ
+  ctx.strokeStyle = "rgba(110, 62, 20, 0.07)";
+  ctx.lineWidth = 1.5;
+  for (let y = 8; y < H; y += 11) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(W * 0.3, y + Math.sin(y) * 5, W * 0.7, y - Math.cos(y) * 5, W, y);
+    ctx.stroke();
+  }
+
+  // Khung kép và hoa văn hồi văn 4 góc phong kiến
+  ctx.strokeStyle = "#5c2f10";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(16, 16, W - 32, H - 32);
+
+  drawCornerFret(16, 16, 1, 1);
+  drawCornerFret(W - 16, 16, -1, 1);
+  drawCornerFret(16, H - 16, 1, -1);
+  drawCornerFret(W - 16, H - 16, -1, -1);
+
+  // Hoa văn mây triện mờ giữa sông
+  ctx.strokeStyle = "rgba(92, 47, 16, 0.22)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2, 18, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2, 10, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
 function draw() {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#e8bc79";
-  ctx.fillRect(0, 0, W, H);
+  drawImperialBackground();
 
   ctx.strokeStyle = "#4d2b10";
   ctx.lineWidth = 2;
@@ -138,12 +227,11 @@ function draw() {
     ctx.stroke();
   }
 
-    const palaces = [];
+  const palaces = [];
   palaces.push(Array(3, 23));
   palaces.push(Array(5, 21));
   palaces.push(Array(66, 86));
   palaces.push(Array(68, 84));
-
   for (const [a, b] of palaces) {
     const [x1, y1] = pos(a);
     const [x2, y2] = pos(b);
@@ -153,15 +241,15 @@ function draw() {
     ctx.stroke();
   }
 
-  ctx.fillStyle = "#4d2b10";
+  ctx.fillStyle = "#4a2409";
   ctx.font = "bold 24px serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("楚 河", PAD + CELL * 2, PAD + CELL * 4.5);
-  ctx.fillText("漢 界", PAD + CELL * 6, PAD + CELL * 4.5);
+  ctx.fillText("楚 河", PAD + CELL * 1.8, PAD + CELL * 4.5);
+  ctx.fillText("漢 界", PAD + CELL * 6.2, PAD + CELL * 4.5);
 
   if (lastMove) {
-    ctx.strokeStyle = "rgba(33, 128, 70, 0.8)";
+    ctx.strokeStyle = "rgba(33, 128, 70, 0.85)";
     ctx.lineWidth = 3;
     for (const sq of lastMove) {
       const [x, y] = pos(sq);
@@ -190,7 +278,7 @@ function draw() {
     const red = p === p.toUpperCase();
     const isSel = selected === i;
 
-    ctx.fillStyle = isSel ? "#fff2c2" : "#f7ebd2";
+    ctx.fillStyle = isSel ? "#fff2c2" : "#f8ecd4";
     ctx.strokeStyle = red ? "#9e1c1c" : "#1f1f1f";
     ctx.lineWidth = isSel ? 4 : 2.5;
     ctx.beginPath();
@@ -201,6 +289,19 @@ function draw() {
     ctx.fillStyle = red ? "#9e1c1c" : "#1f1f1f";
     ctx.font = mode === "han" ? "bold 27px serif" : "bold 17px sans-serif";
     ctx.fillText(LABELS[mode][p], x, y + 1);
+  }
+
+  if (outcome === "draw") {
+    ctx.fillStyle = "rgba(44, 26, 11, 0.55)";
+    ctx.fillRect(90, 235, W - 180, 130);
+    ctx.strokeStyle = "#e8c47a";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(90, 235, W - 180, 130);
+    ctx.font = "54px sans-serif";
+    ctx.fillText("🤝", W / 2, 286);
+    ctx.fillStyle = "#fff6e3";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText("Hòa cờ — Bắt tay!", W / 2, 338);
   }
 }
 
@@ -217,7 +318,7 @@ function commitMove(m) {
   selected = -1;
   moveCount++;
   turn = turn === "r" ? "b" : "r";
-  playTone(captured ? 190 : 320, 0.08, 0.09, "triangle");
+  pluck(captured ? 185 : 310, 0.09, 0.09, 0, "triangle");
   draw();
   requestTurnState();
 }
@@ -227,12 +328,20 @@ worker.onmessage = (e) => {
     validMoves = e.data.moves;
     if (validMoves.length === 0) {
       gameOver = true;
-      statusEl.textContent = turn === "r" ? "Bạn đã thua (chiếu bí)" : "Bạn thắng! AI hết nước";
+      if (turn === "r") {
+        outcome = "lose";
+        statusEl.textContent = "Bạn đã thua (chiếu bí)";
+        playLoseMelody();
+      } else {
+        outcome = "win";
+        statusEl.textContent = "Bạn thắng! AI hết nước";
+        playWinFanfare();
+      }
       draw();
       return;
     }
     if (turn === "r") {
-      if (e.data.inCheck) playTone(520, 0.16, 0.08, "sawtooth");
+      if (e.data.inCheck) pluck(520, 0.18, 0.08, 0, "sawtooth");
       statusEl.textContent = e.data.inCheck ? "Đang bị chiếu! Lượt bạn" : "Lượt của bạn (Đỏ)";
       draw();
     } else {
@@ -244,8 +353,10 @@ worker.onmessage = (e) => {
   } else if (e.data.type === "drawReply" && !gameOver) {
     if (e.data.accept) {
       gameOver = true;
+      outcome = "draw";
       selected = -1;
-      statusEl.textContent = "Hòa cờ (AI đồng ý)";
+      statusEl.textContent = "🤝 Hòa cờ (AI đồng ý)";
+      playDrawChord();
       draw();
     } else {
       statusEl.textContent = "AI từ chối hòa — đánh tiếp!";
@@ -281,6 +392,7 @@ musicBtn.addEventListener("click", toggleMusic);
 
 drawBtn.addEventListener("click", () => {
   if (gameOver || turn !== "r") return;
+  ensureAudio();
   if (moveCount < 6) {
     statusEl.textContent = "Đánh ít nhất 3 hiệp mới cầu hòa";
     return;
@@ -290,9 +402,12 @@ drawBtn.addEventListener("click", () => {
 
 resignBtn.addEventListener("click", () => {
   if (gameOver) return;
+  ensureAudio();
   gameOver = true;
+  outcome = "lose";
   selected = -1;
   statusEl.textContent = "Bạn đã xin thua — AI thắng";
+  playLoseMelody();
   draw();
 });
 
@@ -305,6 +420,7 @@ undoBtn.addEventListener("click", () => {
   moveCount = prev.moveCount;
   selected = -1;
   gameOver = false;
+  outcome = null;
   requestTurnState();
 });
 
@@ -315,6 +431,7 @@ newBtn.addEventListener("click", () => {
   selected = -1;
   lastMove = null;
   gameOver = false;
+  outcome = null;
   moveCount = 0;
   requestTurnState();
 });

@@ -298,14 +298,10 @@ function negamax(b, depth, alpha, beta, side, allowNull) {
 
   const moves = genMoves(b, side, false);
   if (moves.length === 0) return -90000 - depth;
-  if (depth <= 0) return quiescence(b, alpha, beta, side, 4);
+  if (depth <= 0) return quiescence(b, alpha, beta, side, 6);
 
   const opp = side === "b" ? "r" : "b";
-  if (allowNull && depth >= 3 && !isInCheck(b, side) && hasMajor(b, side)) {
-    const nv = -negamax(b, depth - 3, -beta, -beta + 1, opp, false);
-    if (aborted) return 0;
-    if (nv >= beta) return beta;
-  }
+  
 
   orderMoves(b, moves, cached ? cached.move : null);
   const origAlpha = alpha;

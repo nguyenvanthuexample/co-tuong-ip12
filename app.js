@@ -138,9 +138,12 @@ function draw() {
     ctx.stroke();
   }
 
-  const palaces = [, [5, 21],
-, [68, 84]
-  ];
+    const palaces = [];
+  palaces.push(Array(3, 23));
+  palaces.push(Array(5, 21));
+  palaces.push(Array(66, 86));
+  palaces.push(Array(68, 84));
+
   for (const [a, b] of palaces) {
     const [x1, y1] = pos(a);
     const [x2, y2] = pos(b);

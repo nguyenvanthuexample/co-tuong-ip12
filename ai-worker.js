@@ -224,7 +224,21 @@ function evaluate(b) {
     }
 
     score += s === "b" ? v : -v;
+  }  
+  let totalPieces = 0;
+  for (let i = 0; i < 90; i++) if (b[i]) totalPieces++;
+  if (totalPieces >= 28) {
+    if (b[1] === "n") score -= 28;
+    if (b[7] === "n") score -= 28;
+    if (b[0] === "r") score -= 18;
+    if (b[8] === "r") score -= 18;
+    for (let r = 4; r <= 6; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (b[r * 9 + c] === "c") score -= 45;
+      }
+    }
   }
+
   return score;
 }
 
